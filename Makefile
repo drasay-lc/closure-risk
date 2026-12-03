@@ -24,6 +24,10 @@ dashboard:
 backtest:
 	cd src && $(PY) closure_backtest.py
 
+# L&C rerun with the fall 2026 entering class and the college's stated reserves
+lc2026:
+	cd src && $(PY) lc_scenarios_2026.py
+
 # Copy the static pages into the budget analysis site, e.g. make site SITE=../budgetanalysis
 SITE ?= ../budgetanalysis
 site:
@@ -31,4 +35,4 @@ site:
 	cp pages/index.html $(SITE)/closure-risk/index.html
 	cp pages/track-record/* $(SITE)/closure-risk/track-record/
 
-.PHONY: all data features evaluate score scenarios dashboard backtest site
+.PHONY: all data features evaluate score scenarios dashboard backtest lc2026 site
