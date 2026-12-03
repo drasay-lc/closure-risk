@@ -1,39 +1,34 @@
-"""Lewis & Clark scenarios after the fall 2026 entering class (December 2026).
-
-Rerun of the November generic scenarios with L&C's actual entering classes and the
-college's own planning figures (CAS faculty-meeting materials, Sept to Dec 2026).
+"""Lewis & Clark enrollment and liquidity scenarios from public inputs (December 2026).
 
 Enrollment
+  Entering classes through fall 2025 are from the Common Data Sets (config/lc_entering_classes.csv).
+  From fall 2026 every class is a hypothetical constant: 517 (fall 2025 held), 450 or 375.
   Undergraduates in fall y = UG_RATIO x (entering classes y-3 .. y), from fall 2026 on.
-  UG_RATIO = 0.923, the fall 2025 ratio: 2,011 undergraduates over the 2022-2025 classes.
-  Fall 2024 uses the Finance Division's 2,120; fall 2025 uses 2,011.
-  Law and graduate enrollment is held at its fall 2023 IPEDS level (1,332).
-  Entering classes from fall 2027: 450 ("plan", the FY28 budget model) or 375 ("downside",
-  the level the college says it must be ready for). BAC check: 450 sustained gives about
-  1,670 CAS students; the plan path here gives 1,662 undergraduates by fall 2031.
+  UG_RATIO = 0.923, the fall 2025 ratio: 2,011 undergraduates (catalog: 1,989 CAS plus 22
+  visiting) over the 2022-2025 classes. Fall 2024 uses the Finance Division's published 2,120
+  and fall 2025 uses 2,011. Law and graduate enrollment is held at its fall 2023 IPEDS level.
 
 Costs
-  scale  revenue and expenses move with enrollment (paper's assumption)
-  half   half of expenses are fixed (the college covers $12.5M of the $16M FY28 CAS gap
-         with reserves, offsets and deferred maintenance and cuts $3.5M, so costs lag)
+  scale  revenue and expenses move with enrollment (the paper's assumption)
+  half   half of expenses are fixed
 
 Sector
   flat       every other college stays at its 2023 level
   declining  every other college follows the paper's gradual 15% decline by 2029,
              with the same cost case as L&C
 
-Stated-reserves stress case (new, December 3, 2026)
-  The model's liquidity input is a proxy: unrestricted net assets over daily cash
-  expenses (IPEDS has no cash line). For L&C in FY2023 that is $145.2M, about 425 days,
-  and it includes plant and board-designated funds. The college states its cash reserves
-  at about $50M (BAC, Nov 2026) to $50-60M (Dean, Nov 3 minutes). The stress case rescales
-  L&C's unrestricted net assets in every year so FY2026 equals the stated reserves, then
-  draws them down by the planned CAS cash draws ($6.0M FY2027, $6.33M FY2028, and $6.33M a
-  year after that) in place of the model's own drawdown. Other colleges keep the proxy, so
-  this is an upper-bound stress test for L&C, not a like-for-like comparison.
+Liquidity
+  proxy    the model's input: unrestricted net assets over daily cash expenses (IPEDS has
+           no cash line). For L&C in FY2023 that is $145.2M, about 425 days; it includes
+           plant and board-designated funds.
+  audited  L&C's unrestricted net assets rescaled in every year so FY2023 equals the audited
+           "financial assets available to meet cash needs for general expenditure within one
+           year" ($66,225,871 at May 31, 2023; note 5 of the audited statements). The model's
+           own drawdown then applies. Other colleges keep the proxy, so this is a stress test
+           for L&C, not a like-for-like comparison.
 
 Scores for year t use data from year t-2 and cover closure in t to t+2 (model F).
-Writes output/lc_scenarios_2026.csv and output/lc_scenarios_2026_summary.csv.
+Writes output/lc_scenarios.csv and output/lc_scenarios_summary.csv.
 """
 from __future__ import annotations
 
@@ -53,25 +48,14 @@ PROC = ROOT / "data" / "processed"
 UG_RATIO = 0.923
 GRAD_LAW_2023 = 1332
 UG_OVERRIDE = {2024: 2120, 2025: 2011}
-PATHS = {"flat": None, "plan450": 450, "downside375": 375}
-
-# planned CAS cash draws by fiscal year, nominal $M (BAC Oct and Nov 2026)
-DRAWS = {2027: 6.0, 2028: 6.33, 2029: 6.33, 2030: 6.33, 2031: 6.33}
-RESERVES = {"low": 50.0, "mid": 55.0, "high": 60.0}  # end of FY2026, nominal $M
-CPI_2025 = 322.0          # config/cpi.csv, 2025 annual average
-CPI_2023 = 304.702        # the model's dollar base
-CPI_GROWTH = 0.027        # assumed after 2025
-
-
-def to_2023_dollars(x_musd: float, fy: int) -> float:
-    cpi = CPI_2025 * (1 + CPI_GROWTH) ** max(fy - 2025, 0)
-    return x_musd * 1e6 * CPI_2023 / cpi
+PATHS = {"flat": None, "held517": 517, "c450": 450, "c375": 375}
+AUDITED_LIQUIDITY_FY2023 = 66_225_871  # audited statements, note 5, May 31 2023 (FY2023 dollars)
 
 
 def lc_multipliers(path: str, total_2023: float) -> dict[int, float]:
-    cls = pd.read_csv(ROOT / "config" / "lc_entering_classes_2026.csv").set_index("fall").entering_class
+    cls = pd.read_csv(ROOT / "config" / "lc_entering_classes.csv").set_index("fall").entering_class
     cls = cls.to_dict()
-    for y in range(2027, HORIZON + 1):
+    for y in range(2026, HORIZON + 1):
         cls[y] = PATHS[path] if PATHS[path] else None
     out = {}
     for y in range(LAST_DATA_YEAR + 1, HORIZON + 1):
@@ -83,13 +67,13 @@ def lc_multipliers(path: str, total_2023: float) -> dict[int, float]:
     return out
 
 
-def project(base, lc, lc_mult, lc_fixed, sector, sector_fixed, reserve=None):
+def project(base, lc, lc_mult, lc_fixed, sector, sector_fixed, audited=False):
     last = base[base.year == LAST_DATA_YEAR].set_index("opeid6")
     years = list(range(LAST_DATA_YEAR + 1, HORIZON + 1))
     hist = base.copy()
     k = None
-    if reserve is not None:
-        k = to_2023_dollars(reserve, 2026) / last.loc[lc, "net_assets_unres"]
+    if audited:
+        k = AUDITED_LIQUIDITY_FY2023 / last.loc[lc, "net_assets_unres"]
         hist.loc[hist.opeid6 == lc, "net_assets_unres"] *= k
         last = hist[hist.year == LAST_DATA_YEAR].set_index("opeid6")
     unres = last["net_assets_unres"].copy()
@@ -107,9 +91,6 @@ def project(base, lc, lc_mult, lc_fixed, sector, sector_fixed, reserve=None):
             r[c] = last[c] * f
         result = r[FLOW_REV] - r[FLOW_EXP]
         unres = unres + (result - base_result).fillna(0)
-        if reserve is not None:  # stated reserves drawn as planned, replacing the model's drawdown
-            drawn = sum(to_2023_dollars(v, fy) for fy, v in DRAWS.items() if fy <= y)
-            unres.loc[lc] = last.loc[lc, "net_assets_unres"] - drawn
         r["net_assets_unres"] = unres
         rows.append(r.reset_index())
     return pd.concat([hist, pd.concat(rows, ignore_index=True)], ignore_index=True), k
@@ -138,17 +119,14 @@ def main() -> None:
             if path == "flat" and costs == "half":
                 continue
             for sector in ["flat", "declining"]:
-                runs.append(dict(path=path, costs=costs, fixed=fixed, sector=sector, reserve="proxy"))
-    for path in ["plan450", "downside375"]:
-        for sector in ["flat", "declining"]:
-            for rk in RESERVES:
-                runs.append(dict(path=path, costs="half", fixed=0.5, sector=sector, reserve=rk))
+                for liq in ["proxy", "audited"]:
+                    runs.append(dict(path=path, costs=costs, fixed=fixed, sector=sector, liquidity=liq))
 
     rows = []
     for run in runs:
         mult = lc_multipliers(run["path"], total_2023)
-        res = None if run["reserve"] == "proxy" else RESERVES[run["reserve"]]
-        panel, k = project(base, lc, mult, run["fixed"], run["sector"], run["fixed"], res)
+        panel, k = project(base, lc, mult, run["fixed"], run["sector"], run["fixed"],
+                           audited=run["liquidity"] == "audited")
         e = add_features(panel, cpi=cpi)
         d = model_data(e, t_last=HORIZON + 2)
         d = d[(d.t >= LAST_DATA_YEAR + 3) & d.opeid6.isin(active)].copy()
@@ -169,18 +147,18 @@ def main() -> None:
                          "lc_undergrads_fall": round(mult.get(t - 2, 1.0) * total_2023 - GRAD_LAW_2023)
                          if run["path"] != "flat" else None,
                          "lc_days_cash_proxy": float(days.iloc[0]) if len(days) else None,
-                         "reserve_scale": k})
+                         "liquidity_scale": k})
         mine = {r["t"]: r["lc_score"] for r in rows[-d.t.nunique():]}
-        print(run["path"], run["costs"], run["sector"], run["reserve"],
+        print(run["path"], run["costs"], run["sector"], run["liquidity"],
               f"t2028={mine.get(2028, np.nan):.4%}", f"t2031={mine.get(2031, np.nan):.4%}", flush=True)
 
     out = pd.DataFrame(rows)
-    out.to_csv(OUT / "lc_scenarios_2026.csv", index=False)
+    out.to_csv(OUT / "lc_scenarios.csv", index=False)
     s = out[out.t.isin([2028, 2031])].pivot_table(
-        index=["path", "costs", "reserve", "sector"], columns="t",
+        index=["path", "costs", "liquidity", "sector"], columns="t",
         values=["lc_score", "lc_percentile", "lc_rank_of_peers", "lc_days_cash_proxy"])
     s.columns = [f"{a}_{b}" for a, b in s.columns]
-    s.reset_index().to_csv(OUT / "lc_scenarios_2026_summary.csv", index=False)
+    s.reset_index().to_csv(OUT / "lc_scenarios_summary.csv", index=False)
     print(s.round(4).to_string())
 
 

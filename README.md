@@ -109,25 +109,31 @@ Wells (567th) and Limestone (795th) were missed.
     * tuition is 68% of revenue, tied for the 3rd-highest share in the set
     * it carries $153M of plant debt
 
-## Lewis & Clark after the fall 2026 entering class (December 2026)
+## Lewis & Clark: entering-class and liquidity scenarios (December 2026)
 
-`src/lc_scenarios_2026.py` (`make lc2026`) reruns the scenarios for L&C with its actual entering classes (`config/lc_entering_classes_2026.csv`) and the college's planning figures from the CAS faculty-meeting materials of September to December 2026. It writes `output/lc_scenarios_2026.csv` and `output/lc_scenarios_2026_summary.csv`. Other colleges are flat or follow the paper's gradual 15% decline; L&C's own score is the same either way.
+`src/lc_scenarios.py` (`make lc`) reruns the scenarios for L&C from public inputs only. It writes `output/lc_scenarios.csv` and `output/lc_scenarios_summary.csv`. Other colleges are flat or follow the paper's gradual 15% decline; L&C's own score is the same either way.
 
-* **Enrollment.** The fall 2026 class of 413 is confirmed by the Budget Advisory Committee's October 2026 report (the October 1 census forecast) and the Board's October 2026 Academic Affairs notes (413 against a revised goal of 420). Undergraduates in fall *y* are 0.923 times the four entering classes *y*-3 to *y*. From fall 2027 the class is 450 (the FY28 budget model) or 375 (the downside the college plans for). The plan path gives 1,662 undergraduates by fall 2031; the BAC puts 450 a year at about 1,670 CAS students.
-* **Costs.** Half-fixed costs are the more realistic case: of the $16M FY28 CAS gap, $3.5M is cut and the rest comes from reserves ($6.33M), offsets from the law and graduate schools and Common Services ($2.74M) and deferred maintenance ($3.44M). Deferred maintenance is not in the model.
+* **Enrollment.** Entering classes through fall 2025 are from the Common Data Sets (`config/lc_entering_classes.csv`). From fall 2026 every class is a hypothetical constant: 517 (fall 2025 held), 450 or 375. Undergraduates in fall *y* are 0.923 times the four entering classes *y*-3 to *y* (the fall 2025 ratio). By fall 2031 that gives 1,909, 1,661 or 1,384 undergraduates. Law and graduate enrollment is held at its fall 2023 level.
+* **Costs.** Revenue and expenses scale with enrollment, or half of expenses are fixed.
+* **Liquidity.** The model's input is unrestricted net assets over daily cash expenses: $145.2M, about 425 days, for L&C in FY2023. That counts plant and board-designated funds. The audited statements (note 5) give a narrower measure, financial assets available for general expenditure within one year: $66.2M at May 31, 2023 ($69.8M at May 31, 2026). The audited case rescales L&C's input to that level, about 194 days, and then lets the model's own drawdown run. Other colleges keep the proxy, so it is a stress test for L&C.
 
-| L&C path | Costs | Liquidity input | t=2028 | t=2031 | Rank of 35, 2031 | Percentile, 2031 (sector declining / flat) |
+| Entering classes from fall 2026 | Costs | Liquidity input | t=2028 | t=2031 | Rank of 35, 2031 (sector declining / flat) | Percentile, 2031 (declining / flat) |
 |---|---|---|---|---|---|---|
-| Flat | scale | proxy | 0.08% | 0.07% | 15th / 14th | 14th / 20th |
-| Plan 450 | scale | proxy | 0.17% | 0.13% | 13th / 9th | 24th / 30th |
-| Plan 450 | half fixed | proxy | 0.21% | 0.33% | 5th / 4th | 35th / 45th |
-| Plan 450 | half fixed | stated reserves, $50M to $60M | 0.23% to 0.26% | 0.35% to 0.39% | 5th / 4th | 35th to 37th / 46th to 49th |
-| Downside 375 | scale | proxy | 0.17% | 0.19% | 9th / 6th | 30th / 37th |
-| Downside 375 | half fixed | proxy | 0.21% | 0.41% | 5th / 4th | 37th / 49th |
-| Downside 375 | half fixed | stated reserves, $50M to $60M | 0.23% to 0.26% | 0.44% to 0.49% | 4th to 5th / 4th | 39th to 41st / 50th to 52nd |
+| 2023 enrollment held | scale | proxy | 0.08% | 0.07% | 15th / 14th | 14th / 20th |
+| 2023 enrollment held | scale | audited | 0.11% | 0.10% | 14th / 12th | 20th / 26th |
+| 517 | half fixed | proxy | 0.16% | 0.12% | 15th / 10th | 18th / 29th |
+| 517 | half fixed | audited | 0.19% | 0.13% | 13th / 9th | 19th / 30th |
+| 450 | scale | proxy | 0.13% | 0.12% | 13th / 10th | 23rd / 30th |
+| 450 | half fixed | proxy | 0.18% | 0.31% | 6th / 4th | 34th / 43rd |
+| 450 | half fixed | audited | 0.22% | 0.35% | 5th / 4th | 35th / 46th |
+| 375 | scale | proxy | 0.19% | 0.19% | 9th / 6th | 30th / 37th |
+| 375 | half fixed | proxy | 0.23% | 0.41% | 5th / 4th | 37th / 49th |
+| 375 | half fixed | audited | 0.29% | 0.77% | 3rd / 2nd | 48th / 60th |
 
-* **Stated-reserves stress case.** The model's liquidity input is unrestricted net assets over daily cash expenses: $145.2M, about 425 days, for L&C in FY2023. That counts plant and board-designated funds. The college states its cash reserves at about $50M (BAC, November 2026) or $50M to $60M (the Dean, November 3 faculty meeting). The stress case rescales L&C's unrestricted net assets so FY2026 equals $50M, $55M or $60M, then draws them down by the planned CAS cash draws ($6.0M in FY2027, $6.33M in FY2028 and $6.33M a year after that) instead of the model's own drawdown. The input falls to about 143 to 171 days in the FY2026 data and about 95 to 128 days in the FY2029 data. Other colleges keep the proxy, so this is an upper bound for L&C. The scores do not rise steadily with lower reserves (XGBoost splits), so the table gives the range.
-* **Reading.** The fall 2026 class trips the enrollment-down-10% flag and roughly doubles L&C's score in 2028 whatever happens to costs. With half of costs fixed the score keeps rising. On the stated-reserves basis it rises a little further, and on the downside path L&C reaches or passes the national median when the rest of the sector holds flat. Liquidity measured the college's way adds less than the enrollment path and the cost case do.
+National median (private nonprofit four-year) in 2031: 0.91% with the sector declining and half of costs fixed, 0.75% declining with costs scaling, 0.43% with the sector flat.
+
+* **Reading.** Holding the class near 517 keeps L&C's score close to where it is. Smaller classes trip the enrollment-down-10% flag by the 2028 score. With half of costs fixed the score keeps rising as unrestricted net assets absorb the losses. On the audited liquidity measure that drawdown matters much more: at 375 a year the input falls from about 169 days in the FY2026 data to about 57 in the FY2029 data, and L&C comes close to the national median (48th percentile) if the whole sector shrinks and passes it (60th) if the rest of the sector holds flat.
+* These are screening scores under stated assumptions, not forecasts, and the model has missed every closure at a college spending more than about $30M a year (see Track record).
 
 ## Track record
 
